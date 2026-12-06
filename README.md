@@ -49,12 +49,12 @@ terraform apply          # also writes infra/azure/backend.hcl and infra/aws/bac
 
 # 2. Azure stack (state in Azure Blob Storage)
 cd ../azure
-terraform init -backend-config=backend.hcl
+terraform init "-backend-config=backend.hcl"   # quotes needed in PowerShell
 terraform apply
 
 # 3. AWS stack (state in S3, native S3 locking)
 cd ../aws
-terraform init -backend-config=backend.hcl
+terraform init "-backend-config=backend.hcl"   # quotes needed in PowerShell
 terraform apply
 ```
 
