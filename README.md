@@ -35,10 +35,38 @@ docs/              Architecture diagram and screenshots
 ````
 
 ## How to deploy
-_TBD_
+
+Prerequisites: Terraform >= 1.10, Azure CLI (`az login`), AWS CLI with a local profile named `kayip`.
+
+```powershell
+# 0. In every new PowerShell session (sets AWS_PROFILE and ARM_SUBSCRIPTION_ID, no secrets)
+. .\scripts\set-env.ps1
+
+# 1. One-time: create the remote state storage (local state, see below)
+cd infra/bootstrap
+terraform init
+terraform apply          # also writes infra/azure/backend.hcl and infra/aws/backend.hcl
+
+# 2. Azure stack (state in Azure Blob Storage)
+cd ../azure
+terraform init -backend-config=backend.hcl
+terraform apply
+
+# 3. AWS stack (state in S3, native S3 locking)
+cd ../aws
+terraform init -backend-config=backend.hcl
+terraform apply
+```
+
+_Application deployment steps will be added as the stacks grow._
 
 ## Resources created manually
-_TBD — every resource not created by Terraform will be listed and justified here._
+
+| Resource | Why it is not in a remote-state Terraform stack |
+|---|---|
+| Budget alerts (USD 5) on Azure and AWS | Required *before* anything is built, so they exist before any Terraform runs. |
+| AWS IAM user `omer-admin` + its access key | Local CLI identity used to run Terraform from the developer machine; it cannot create itself. CI/CD does not use it (OIDC instead). |
+| `infra/bootstrap` stack (state storage account + state bucket) | Created **with Terraform**, but with *local* state: the remote state backend cannot store its own state before it exists (chicken-and-egg). Run once by hand; its local state file is git-ignored. |
 
 ## Cost
 - Budget alerts: USD 5 on both Azure and AWS accounts.
