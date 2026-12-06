@@ -3,3 +3,9 @@ variable "location" {
   type        = string
   default     = "swedencentral"
 }
+
+variable "spa_redirect_uris" {
+  description = "Where Entra ID may redirect after sign-in (local dev for now; the Static Web App URL is added later)."
+  type        = list(string)
+  default     = ["http://localhost:8080/"]
+}
