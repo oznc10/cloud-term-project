@@ -1,0 +1,178 @@
+# -----------------------------------------------------------------------------
+# Bootstrap stack: creates the remote state storage for the two real stacks.
+#
+#   infra/azure  -> state in an Azure Storage Account (blob container)
+#   infra/aws    -> state in an AWS S3 bucket
+#
+# This stack itself uses LOCAL state (chicken-and-egg: the place where state is
+# stored cannot hold its own state before it exists). It is run once, by hand,
+# from a developer machine. See README -> "Resources created manually".
+# -----------------------------------------------------------------------------
+
+terraform {
+  required_version = ">= 1.10"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 4.0"
+    }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
+    }
+  }
+}
+
+# Credentials are NOT in code:
+#   Azure -> az login + ARM_SUBSCRIPTION_ID environment variable
+#   AWS   -> AWS_PROFILE environment variable (local profile "kayip")
+provider "azurerm" {
+  features {}
+}
+
+provider "aws" {
+  region = var.aws_region
+
+  default_tags {
+    tags = local.tags
+  }
+}
+
+locals {
+  tags = {
+    project    = "kampus-kayip-esya"
+    managed_by = "terraform"
+    stack      = "bootstrap"
+  }
+}
+
+data "azurerm_client_config" "current" {}
+data "aws_caller_identity" "current" {}
+
+# -----------------------------------------------------------------------------
+# Azure: storage account + private container for the Azure stack's state
+# -----------------------------------------------------------------------------
+
+resource "azurerm_resource_group" "tfstate" {
+  name     = "rg-kayip-tfstate"
+  location = var.azure_location
+  tags     = local.tags
+}
+
+# Storage account names must be globally unique, 3-24 chars, lowercase + digits.
+resource "random_string" "suffix" {
+  length  = 8
+  upper   = false
+  special = false
+}
+
+resource "azurerm_storage_account" "tfstate" {
+  name                     = "stkayiptf${random_string.suffix.result}"
+  resource_group_name      = azurerm_resource_group.tfstate.name
+  location                 = azurerm_resource_group.tfstate.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS" # cheapest; state is small and versioned
+
+  min_tls_version                 = "TLS1_2"
+  https_traffic_only_enabled      = true
+  allow_nested_items_to_be_public = false # nothing in here may ever be public
+
+  blob_properties {
+    versioning_enabled = true # every state write keeps the previous version
+
+    delete_retention_policy {
+      days = 7
+    }
+  }
+
+  tags = local.tags
+}
+
+resource "azurerm_storage_container" "tfstate" {
+  name                  = "tfstate"
+  storage_account_id    = azurerm_storage_account.tfstate.id
+  container_access_type = "private"
+}
+
+# Terraform reads/writes state with the signed-in identity (Entra ID),
+# not with the storage account key. That identity needs this data-plane role.
+resource "azurerm_role_assignment" "me_state_access" {
+  scope                = azurerm_storage_account.tfstate.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+# -----------------------------------------------------------------------------
+# AWS: S3 bucket for the AWS stack's state
+# -----------------------------------------------------------------------------
+
+resource "aws_s3_bucket" "tfstate" {
+  # Bucket names are global; the account id makes it unique.
+  bucket = "kayip-tfstate-${data.aws_caller_identity.current.account_id}"
+
+  # Allows `terraform destroy` at the end of the project even though
+  # versioning keeps old objects. Fine for a student project.
+  force_destroy = true
+}
+
+resource "aws_s3_bucket_versioning" "tfstate" {
+  bucket = aws_s3_bucket.tfstate.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
+  bucket = aws_s3_bucket.tfstate.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "tfstate" {
+  bucket                  = aws_s3_bucket.tfstate.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# -----------------------------------------------------------------------------
+# Write the backend settings for the two stacks, so nobody has to copy names
+# by hand. These files contain names only, no secrets, and are committed.
+# -----------------------------------------------------------------------------
+
+resource "local_file" "azure_backend" {
+  filename = "${path.module}/../azure/backend.hcl"
+  content  = <<-EOT
+    # Generated by infra/bootstrap - do not edit by hand.
+    resource_group_name  = "${azurerm_resource_group.tfstate.name}"
+    storage_account_name = "${azurerm_storage_account.tfstate.name}"
+    container_name       = "${azurerm_storage_container.tfstate.name}"
+    key                  = "azure.tfstate"
+    use_azuread_auth     = true
+  EOT
+}
+
+resource "local_file" "aws_backend" {
+  filename = "${path.module}/../aws/backend.hcl"
+  content  = <<-EOT
+    # Generated by infra/bootstrap - do not edit by hand.
+    bucket       = "${aws_s3_bucket.tfstate.bucket}"
+    key          = "aws.tfstate"
+    region       = "${var.aws_region}"
+    encrypt      = true
+    use_lockfile = true
+  EOT
+}
