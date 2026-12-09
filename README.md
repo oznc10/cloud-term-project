@@ -58,7 +58,12 @@ terraform init "-backend-config=backend.hcl"   # quotes needed in PowerShell
 terraform apply
 ```
 
-_Application deployment steps will be added as the stacks grow._
+```powershell
+# 4. Deploy the API code to the Function App
+.\scripts\deploy-api.ps1
+```
+
+_Further deployment steps will be added as the stacks grow._
 
 ## Resources created manually
 

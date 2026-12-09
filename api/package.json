@@ -1,0 +1,19 @@
+{
+  "name": "kayip-esya-api",
+  "version": "1.0.0",
+  "description": "Backend API (Azure Functions) for Kampus Kayip Esya",
+  "type": "module",
+  "main": "src/functions/*.js",
+  "scripts": {
+    "check": "node --check src/lib/auth.js && node --check src/lib/db.js && node --check src/lib/http.js && node --check src/functions/items.js && node --check src/functions/health.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.5.0",
+    "@azure/functions": "^4.7.0",
+    "@azure/identity": "^4.10.0",
+    "jose": "^6.0.0"
+  }
+}
