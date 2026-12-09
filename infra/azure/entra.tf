@@ -43,7 +43,8 @@ resource "azuread_application" "app" {
   # The browser side: where Entra may send the user back after sign-in.
   # SPA = authorization code flow with PKCE, no client secret needed.
   single_page_application {
-    redirect_uris = var.spa_redirect_uris
+    # Local dev + the deployed site
+    redirect_uris = concat(var.spa_redirect_uris, ["${local.web_origin}/"])
   }
 
   # Basic profile of the signed-in user (name, e-mail)

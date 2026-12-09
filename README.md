@@ -66,6 +66,9 @@ terraform apply
 # 5. Deploy the API code to the Function App
 cd ../..
 .\scripts\deploy-api.ps1
+
+# 6. Deploy the front end to Static Web Apps (config.js is generated from Terraform outputs)
+.\scripts\deploy-web.ps1
 ```
 
 On a fresh environment the order matters: the AWS stack needs the API URL from the

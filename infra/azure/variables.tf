@@ -27,3 +27,15 @@ variable "aws_region" {
   type        = string
   default     = "eu-north-1"
 }
+
+variable "web_location" {
+  description = "Region of the Static Web App resource (content is served globally)."
+  type        = string
+  default     = "westeurope"
+}
+
+variable "ga_measurement_id" {
+  description = "Google Analytics 4 measurement id (G-XXXXXXX). Not a secret; empty = analytics off."
+  type        = string
+  default     = ""
+}

@@ -51,3 +51,4 @@ Thumbs.db
 # ---------- Build output ----------
 lambda/thumbnail/build/
 lambda/thumbnail/dist/
+frontend/config.js
