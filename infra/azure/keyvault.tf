@@ -21,7 +21,7 @@ resource "azurerm_key_vault" "kv" {
 resource "azurerm_role_assignment" "me_kv_officer" {
   scope                = azurerm_key_vault.kv.id
   role_definition_name = "Key Vault Secrets Officer"
-  principal_id         = data.azurerm_client_config.current.object_id
+  principal_id         = var.owner_object_id
 }
 
 # The API may only READ secrets

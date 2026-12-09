@@ -1,6 +1,5 @@
-# Checks that run on every pull request (and on main).
-# No cloud credentials needed: only formatting and validation.
-name: CI checks
+# Runs on every pull request (and on main): checks + terraform plan.
+name: CI
 
 on:
   pull_request:
@@ -64,3 +63,45 @@ jobs:
           python-version: "3.12"
       - run: python -m py_compile lambda/thumbnail/app.py
       - run: ./lambda/thumbnail/build.sh
+
+  # ---------------------------------------------------------------------------
+  # terraform plan on pull requests: shows what a merge would change.
+  # Cloud access through OIDC: no secrets are stored in GitHub.
+  # ---------------------------------------------------------------------------
+  plan:
+    name: terraform plan
+    if: github.event_name == 'pull_request'
+    needs: [terraform-fmt, terraform-validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # allows the job to request the GitHub OIDC token
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - run: ./lambda/thumbnail/build.sh
+      - name: Plan AWS and Azure stacks
+        run: |
+          for stack in aws azure; do
+            echo "::group::terraform plan ($stack)"
+            terraform -chdir=infra/$stack init -input=false -backend-config=backend.hcl
+            terraform -chdir=infra/$stack plan -input=false -lock=false -no-color | tee plan-$stack.txt
+            echo "::endgroup::"
+            {
+              echo "### terraform plan: $stack"
+              echo '```'
+              grep -E '^(Plan:|No changes|  # )' plan-$stack.txt || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done

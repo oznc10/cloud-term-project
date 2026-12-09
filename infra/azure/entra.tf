@@ -22,7 +22,7 @@ locals {
 resource "azuread_application" "app" {
   display_name     = "kampus-kayip-esya"
   sign_in_audience = "AzureADMyOrg" # only accounts of this tenant may sign in
-  owners           = [data.azuread_client_config.current.object_id]
+  owners           = local.admins
 
   # The API side: what the backend expects in tokens
   api {
@@ -71,5 +71,5 @@ resource "azuread_application_identifier_uri" "api" {
 # The app's identity inside this tenant (needed so users can sign in to it)
 resource "azuread_service_principal" "app" {
   client_id = azuread_application.app.client_id
-  owners    = [data.azuread_client_config.current.object_id]
+  owners    = local.admins
 }

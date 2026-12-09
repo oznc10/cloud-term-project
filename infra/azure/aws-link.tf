@@ -41,7 +41,7 @@ resource "azurerm_key_vault_secret" "aws" {
   key_vault_id = azurerm_key_vault.kv.id
 
   # The role that allows writing secrets must exist first
-  depends_on = [azurerm_role_assignment.me_kv_officer]
+  depends_on = [azurerm_role_assignment.me_kv_officer, azurerm_role_assignment.github_kv_officer]
 }
 
 locals {
