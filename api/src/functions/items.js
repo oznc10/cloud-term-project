@@ -1,7 +1,7 @@
 // Found items API. Every route requires a valid Entra ID access token.
 //
-//   GET  /api/items             list items (newest first)
-//   POST /api/items             report a found item
+//   GET  /api/items             list items (newest first), with photo URLs
+//   POST /api/items             report a found item (+ get a photo upload URL)
 //   POST /api/items/{id}/claim  claim an item ("this is mine")
 //
 // authLevel 'anonymous' only means "no Azure Functions key"; the real check
@@ -11,8 +11,17 @@ import { randomUUID } from 'node:crypto';
 import { requireUser } from '../lib/auth.js';
 import { items } from '../lib/db.js';
 import { handle, json } from '../lib/http.js';
+import { ALLOWED_TYPES, uploadUrl, viewUrl } from '../lib/photos.js';
 
 const CATEGORIES = ['electronics', 'wallet', 'keys', 'card', 'bag', 'clothing', 'book', 'other'];
+
+async function withPhotoUrls(item) {
+  if (item.photo?.thumbnailKey) {
+    item.photo.thumbnailUrl = await viewUrl(item.photo.thumbnailKey);
+    item.photo.originalUrl = await viewUrl(item.photo.originalKey);
+  }
+  return item;
+}
 
 app.http('listItems', {
   methods: ['GET'],
@@ -23,7 +32,7 @@ app.http('listItems', {
     const { resources } = await items.items
       .query('SELECT * FROM c ORDER BY c.createdAt DESC')
       .fetchAll();
-    return json(200, resources);
+    return json(200, await Promise.all(resources.map(withPhotoUrls)));
   }),
 });
 
@@ -39,23 +48,30 @@ app.http('createItem', {
     const location = String(body.location || '').trim().slice(0, 100);
     const description = String(body.description || '').trim().slice(0, 500);
     const category = CATEGORIES.includes(body.category) ? body.category : 'other';
+    const photoType = ALLOWED_TYPES[body.photoContentType] ? body.photoContentType : null;
     if (!title || !location) {
       return json(400, { error: 'title and location are required' });
     }
 
+    const id = randomUUID();
+    let upload = null;
+    if (photoType) {
+      upload = await uploadUrl(id, photoType); // browser uploads straight to S3
+    }
+
     const item = {
-      id: randomUUID(),
+      id,
       title,
       description,
       location,
       category,
       status: 'open', // open -> claimed
-      photo: null, // filled in by the upload flow (next step)
+      photo: upload ? { status: 'processing', originalKey: upload.key } : null,
       reportedBy: { id: user.id, name: user.name },
       createdAt: new Date().toISOString(),
     };
     await items.items.create(item);
-    return json(201, item);
+    return json(201, { item, uploadUrl: upload?.url ?? null });
   }),
 });
 
@@ -75,6 +91,6 @@ app.http('claimItem', {
     item.claimedBy = { id: user.id, name: user.name };
     item.claimedAt = new Date().toISOString();
     const { resource: saved } = await items.item(id, id).replace(item);
-    return json(200, saved);
+    return json(200, await withPhotoUrls(saved));
   }),
 });

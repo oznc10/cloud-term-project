@@ -50,3 +50,14 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
       - run: npm run check
+
+  lambda:
+    name: lambda (build package)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile lambda/thumbnail/app.py
+      - run: ./lambda/thumbnail/build.sh

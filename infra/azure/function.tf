@@ -89,6 +89,14 @@ resource "azurerm_function_app_flex_consumption" "api" {
     COSMOS_CONTAINER                 = azurerm_cosmosdb_sql_container.items.name
     AUTH_TENANT_ID                   = data.azuread_client_config.current.tenant_id
     AUTH_CLIENT_ID                   = azuread_application.app.client_id
+
+    # AWS S3 (photos). Non-secret names in plain text ...
+    PHOTOS_BUCKET = local.aws.photos_bucket
+    PHOTOS_REGION = var.aws_region
+    # ... secrets only as Key Vault references
+    AWS_ACCESS_KEY_ID     = local.kv_ref["aws-access-key-id"]
+    AWS_SECRET_ACCESS_KEY = local.kv_ref["aws-secret-access-key"]
+    CALLBACK_SECRET       = local.kv_ref["callback-secret"]
   }
 
   tags = local.tags
