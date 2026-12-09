@@ -32,6 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
+      # The AWS stack hashes the Lambda package, so it must exist
+      - if: matrix.stack == 'aws'
+        run: ../../lambda/thumbnail/build.sh
       - run: terraform init -backend=false -input=false
       - run: terraform validate
 
