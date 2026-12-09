@@ -15,3 +15,15 @@ variable "cors_allowed_origins" {
   type        = list(string)
   default     = ["http://localhost:8080"]
 }
+
+variable "aws_state_bucket" {
+  description = "S3 bucket holding the AWS stack's state (see infra/aws/backend.hcl)."
+  type        = string
+  default     = "kayip-tfstate-474444830197"
+}
+
+variable "aws_region" {
+  description = "AWS region of the photo bucket and the AWS state."
+  type        = string
+  default     = "eu-north-1"
+}

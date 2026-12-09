@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/functions/*.js",
   "scripts": {
-    "check": "node --check src/lib/auth.js && node --check src/lib/db.js && node --check src/lib/http.js && node --check src/functions/items.js && node --check src/functions/health.js"
+    "check": "for f in src/lib/*.js src/functions/*.js; do node --check $f || exit 1; done"
   },
   "engines": {
     "node": ">=22"
@@ -14,6 +14,7 @@
     "@azure/cosmos": "^4.5.0",
     "@azure/functions": "^4.7.0",
     "@azure/identity": "^4.10.0",
+    "aws4": "^1.13.2",
     "jose": "^6.0.0"
   }
 }

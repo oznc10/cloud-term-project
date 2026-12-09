@@ -52,16 +52,24 @@ cd ../azure
 terraform init "-backend-config=backend.hcl"   # quotes needed in PowerShell
 terraform apply
 
-# 3. AWS stack (state in S3, native S3 locking)
-cd ../aws
-terraform init "-backend-config=backend.hcl"   # quotes needed in PowerShell
+# 3. AWS stack (state in S3, native S3 locking). Build the Lambda package first.
+cd ../..
+.\scripts\build-lambda.ps1
+cd infra/aws
+terraform init "-backend-config=backend.hcl"
 terraform apply
-```
 
-```powershell
-# 4. Deploy the API code to the Function App
+# 4. Azure stack again: copies the AWS secrets into Key Vault
+cd ../azure
+terraform apply
+
+# 5. Deploy the API code to the Function App
+cd ../..
 .\scripts\deploy-api.ps1
 ```
+
+On a fresh environment the order matters: the AWS stack needs the API URL from the
+Azure stack, and the Azure stack needs the AWS secrets (step 4).
 
 _Further deployment steps will be added as the stacks grow._
 
