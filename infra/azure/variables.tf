@@ -31,7 +31,7 @@ variable "aws_region" {
 variable "web_location" {
   description = "Region of the Static Web App resource (content is served globally)."
   type        = string
-  default     = "westeurope"
+  default     = "eastus2" # westeurope does not accept new free-trial customers
 }
 
 variable "ga_measurement_id" {
