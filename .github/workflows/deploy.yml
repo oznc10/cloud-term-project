@@ -25,7 +25,9 @@ jobs:
   deploy:
     name: deploy
     runs-on: ubuntu-latest
-    environment: production
+    # No `environment:` here on purpose: with an environment, GitHub's OIDC
+    # token subject becomes "repo:...:environment:<name>", which the Azure and
+    # AWS trust rules (infra/bootstrap/github-oidc.tf) do not accept.
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
