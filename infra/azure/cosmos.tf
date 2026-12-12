@@ -12,7 +12,7 @@ resource "azurerm_cosmosdb_account" "db" {
   free_tier_enabled   = true
 
   # No keys at all: every client must sign in with Entra ID and have a role.
-  local_authentication_disabled = true
+  local_authentication_enabled = false
 
   consistency_policy {
     consistency_level = "Session"
