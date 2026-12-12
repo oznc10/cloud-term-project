@@ -12,10 +12,19 @@
 # -----------------------------------------------------------------------------
 
 locals {
-  github_repo = "oznc10/cloud-term-project"
+  # Repositories created after 15 July 2026 get GitHub's "immutable" subject
+  # format, which adds the numeric owner and repository ids:
+  #   repo:oznc10@191025871/cloud-term-project@1472425278:ref:refs/heads/main
+  # Ids never change, so a deleted-and-recreated repo with the same name
+  # cannot inherit this trust. The classic name-only format is kept too.
+  github_repo           = "oznc10/cloud-term-project"
+  github_repo_immutable = "oznc10@191025871/cloud-term-project@1472425278"
+
   github_subjects = {
-    main         = "repo:${local.github_repo}:ref:refs/heads/main" # pushes / merges to main
-    pull-request = "repo:${local.github_repo}:pull_request"        # pull requests
+    main                 = "repo:${local.github_repo_immutable}:ref:refs/heads/main" # merges to main
+    pull-request         = "repo:${local.github_repo_immutable}:pull_request"        # pull requests
+    main-classic         = "repo:${local.github_repo}:ref:refs/heads/main"
+    pull-request-classic = "repo:${local.github_repo}:pull_request"
   }
 }
 
