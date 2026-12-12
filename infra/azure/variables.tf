@@ -37,5 +37,5 @@ variable "web_location" {
 variable "ga_measurement_id" {
   description = "Google Analytics 4 measurement id (G-XXXXXXX). Not a secret; empty = analytics off."
   type        = string
-  default     = ""
+  default     = "G-DFZWKF96CR" # GA4 property "Kampus Kayip Esya", web stream kayip-web
 }
