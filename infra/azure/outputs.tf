@@ -31,3 +31,15 @@ output "cosmos_account" {
 output "key_vault_name" {
   value = azurerm_key_vault.kv.name
 }
+
+output "web_url" {
+  value = local.web_origin
+}
+
+output "static_web_app_name" {
+  value = azurerm_static_web_app.web.name
+}
+
+output "ga_measurement_id" {
+  value = var.ga_measurement_id
+}

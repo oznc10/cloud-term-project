@@ -66,12 +66,30 @@ terraform apply
 # 5. Deploy the API code to the Function App
 cd ../..
 .\scripts\deploy-api.ps1
+
+# 6. Deploy the front end to Static Web Apps (config.js is generated from Terraform outputs)
+.\scripts\deploy-web.ps1
 ```
 
 On a fresh environment the order matters: the AWS stack needs the API URL from the
 Azure stack, and the Azure stack needs the AWS secrets (step 4).
 
-_Further deployment steps will be added as the stacks grow._
+## CI/CD (GitHub Actions + OIDC)
+
+| Workflow | When | What |
+|---|---|---|
+| `.github/workflows/ci.yml` | every pull request (and main) | `terraform fmt`, `terraform validate` (3 stacks), API install + syntax check, Lambda package build, **`terraform plan`** for the AWS and Azure stacks (pull requests only, summary on the run page) |
+| `.github/workflows/deploy.yml` | merge to `main` (or manual run) | `terraform apply` AWS then Azure, deploy the API to Azure Functions, generate `config.js` and deploy the front end to Static Web Apps |
+
+**No secrets in GitHub.** Both clouds trust GitHub's OIDC token for this repository only
+(`repo:oznc10/cloud-term-project:ref:refs/heads/main` and `...:pull_request`):
+
+- Azure: app registration `kayip-github-actions` with federated credentials (`infra/bootstrap/github-oidc.tf`)
+- AWS: IAM OIDC identity provider `token.actions.githubusercontent.com` + role `kayip-github-actions`
+
+The workflows only need four repository **variables** (ids, not passwords):
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AWS_ROLE_ARN` (set by `scripts/set-github-vars.ps1`).
+`main` is protected (`scripts/protect-main.ps1`): changes only through pull requests whose checks pass.
 
 ## Resources created manually
 
@@ -79,7 +97,7 @@ _Further deployment steps will be added as the stacks grow._
 |---|---|
 | Budget alerts (USD 5) on Azure and AWS | Required *before* anything is built, so they exist before any Terraform runs. |
 | AWS IAM user `omer-admin` + its access key | Local CLI identity used to run Terraform from the developer machine; it cannot create itself. CI/CD does not use it (OIDC instead). |
-| `infra/bootstrap` stack (state storage account + state bucket) | Created **with Terraform**, but with *local* state: the remote state backend cannot store its own state before it exists (chicken-and-egg). Run once by hand; its local state file is git-ignored. |
+| `infra/bootstrap` stack (state storage account + state bucket, GitHub OIDC identities for CI/CD) | Created **with Terraform**, but with *local* state: the remote state backend cannot store its own state before it exists (chicken-and-egg). Same for the CI/CD identities: the pipeline cannot create the identity it runs as. Run once by hand; its local state file is git-ignored. |
 
 ## Cost
 - Budget alerts: USD 5 on both Azure and AWS accounts.

@@ -77,7 +77,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
 
     # Which web sites may call this API from a browser
     cors {
-      allowed_origins = var.cors_allowed_origins
+      allowed_origins = concat(var.cors_allowed_origins, [local.web_origin])
     }
   }
 

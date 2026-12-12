@@ -61,6 +61,6 @@ resource "azurerm_cosmosdb_sql_role_assignment" "me" {
   resource_group_name = azurerm_resource_group.app.name
   account_name        = azurerm_cosmosdb_account.db.name
   role_definition_id  = local.cosmos_data_contributor
-  principal_id        = data.azurerm_client_config.current.object_id
+  principal_id        = var.owner_object_id
   scope               = azurerm_cosmosdb_account.db.id
 }

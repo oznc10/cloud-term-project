@@ -29,6 +29,10 @@ terraform {
       source  = "hashicorp/local"
       version = "~> 2.5"
     }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3.0"
+    }
   }
 }
 
@@ -38,6 +42,8 @@ terraform {
 provider "azurerm" {
   features {}
 }
+
+provider "azuread" {}
 
 provider "aws" {
   region = var.aws_region

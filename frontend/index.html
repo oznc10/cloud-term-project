@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kampüs Kayıp Eşya</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Generated at deploy time from Terraform outputs (no secrets inside) -->
+  <script src="config.js"></script>
+  <!-- Microsoft Authentication Library (MSAL.js), vendored, MIT license -->
+  <script src="vendor/msal-browser.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">🔎 Kampüs Kayıp Eşya</div>
+    <div id="user-area">
+      <span id="user-name"></span>
+      <button id="login-btn" class="primary">Microsoft ile giriş yap</button>
+      <button id="logout-btn" class="ghost" hidden>Çıkış</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="welcome">
+      <h1>Kampüste bir şey mi buldun ya da kaybettin?</h1>
+      <p>Bulduğun eşyayı fotoğrafıyla ilan et, kaybettiğin eşyayı listede ara ve "Bu benim" de.</p>
+      <p class="muted">Devam etmek için Microsoft hesabınla giriş yap.</p>
+    </section>
+
+    <section id="app" hidden>
+      <div class="layout">
+        <form id="item-form" class="card">
+          <h2>Eşya buldum</h2>
+          <label>Ne buldun?
+            <input name="title" required maxlength="100" placeholder="Örn. Siyah cüzdan">
+          </label>
+          <label>Kategori
+            <select name="category">
+              <option value="wallet">Cüzdan</option>
+              <option value="keys">Anahtar</option>
+              <option value="card">Kart / kimlik</option>
+              <option value="electronics">Elektronik</option>
+              <option value="bag">Çanta</option>
+              <option value="clothing">Giysi</option>
+              <option value="book">Kitap / defter</option>
+              <option value="other" selected>Diğer</option>
+            </select>
+          </label>
+          <label>Nerede buldun?
+            <input name="location" required maxlength="100" placeholder="Örn. Merkez Kütüphane, 2. kat">
+          </label>
+          <label>Açıklama (isteğe bağlı)
+            <textarea name="description" maxlength="500" rows="3"></textarea>
+          </label>
+          <label>Fotoğraf (isteğe bağlı, en fazla 5 MB)
+            <input name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <button type="submit" class="primary" id="submit-btn">İlanı yayınla</button>
+          <p id="form-status" class="muted"></p>
+        </form>
+
+        <div>
+          <div class="list-head">
+            <h2>İlanlar</h2>
+            <button id="refresh-btn" class="ghost">Yenile</button>
+          </div>
+          <div id="items" class="items"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted">Azure (Static Web Apps, Functions, Cosmos DB, Key Vault, Entra ID) + AWS (S3, Lambda) · Cloud Computing dönem projesi</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
