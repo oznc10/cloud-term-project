@@ -155,7 +155,7 @@ and the Azure stack needs the AWS secrets (step 4). After that, every merge to `
 | `.github/workflows/deploy.yml` | merge to `main` (or manual run) | `terraform apply` AWS then Azure, deploy the API to Azure Functions, generate `config.js` and deploy the front end to Static Web Apps |
 
 **No secrets in GitHub.** Both clouds trust GitHub's OIDC token for this repository only
-(`repo:oznc10/cloud-term-project:ref:refs/heads/main` and `...:pull_request`):
+(main branch and pull requests; both GitHub subject formats, including the immutable `repo:oznc10@191025871/cloud-term-project@1472425278:...` used by new repositories):
 
 - Azure: app registration `kayip-github-actions` with federated credentials (`infra/bootstrap/github-oidc.tf`)
 - AWS: IAM OIDC identity provider `token.actions.githubusercontent.com` + role `kayip-github-actions`
