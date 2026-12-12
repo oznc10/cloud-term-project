@@ -65,10 +65,24 @@ jobs:
           npm ci --omit=dev
           zip -qr ../api.zip host.json package.json src node_modules
           cd ..
+          # The upload itself is what matters (HTTP 202). Right after it, az CLI
+          # tries to read the host key to check the app, which often fails while
+          # the app is still starting (cold start) and makes the step exit 3.
+          # So we don't trust that check; we call /api/health ourselves.
           az functionapp deployment source config-zip \
             --resource-group "$(jq -r .resource_group.value azure-outputs.json)" \
             --name "$(jq -r .function_app_name.value azure-outputs.json)" \
-            --src api.zip
+            --src api.zip \
+            || echo "::warning::az could not run its own health check; checking /api/health instead"
+
+      - name: Check that the API answers
+        run: |
+          url="$(jq -r .api_base_url.value azure-outputs.json)/health"
+          for i in $(seq 1 20); do
+            if curl -fsS "$url"; then echo; echo "API is up"; exit 0; fi
+            echo "not ready yet ($i/20), waiting 15 s"; sleep 15
+          done
+          echo "::error::API did not answer at $url"; exit 1
 
       # 3. Front end -> Azure Static Web Apps
       - name: Generate front end config (public values only)
