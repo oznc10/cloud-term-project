@@ -5,9 +5,9 @@ Students sign in with Microsoft Entra ID, report found items with a photo, brows
 what is theirs. Uploading a photo triggers a serverless function on AWS that creates a thumbnail and
 reports back to the API on Azure.
 
-**Demo video:** _link will be added here_
+**🎬 Demo video (7 min):** https://youtu.be/Fz9tzzFd6Fw
 
-**Live site (during the demo):** https://calm-desert-0d4878b0f.4.azurestaticapps.net · **API health:** https://func-kayip-9902de.azurewebsites.net/api/health
+**🌐 Live site:** https://calm-desert-0d4878b0f.4.azurestaticapps.net · **API health:** https://func-kayip-9902de.azurewebsites.net/api/health
 _The environment is removed with `terraform destroy` after the recording (as the assignment asks), so these links stop working afterwards; the video shows them running. Redeploy with the steps in "How to deploy"._
 
 ## Architecture
