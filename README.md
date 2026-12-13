@@ -71,7 +71,7 @@ _Static image of the same diagram: [`docs/architecture.png`](docs/architecture.p
 | Secrets | Azure + AWS | Key Vault, Secrets Manager | Key Vault holds the AWS access key of the API and the callback secret; the API sees them only as Key Vault references. Secrets Manager gives the same callback secret to the Lambda. |
 | Object storage | AWS | S3 (private, encrypted, public access blocked) | Cheap object storage; pre-signed URLs let the browser upload/download single objects without credentials. Lifecycle rule deletes objects after 90 days. |
 | Event-driven function | AWS | Lambda (Python 3.12) | Triggered by S3 `ObjectCreated` on `uploads/`. Always-free tier covers the usage. |
-| Analytics | Google | Google Analytics 4 | Custom events `report_found_item`, `claim_item`, `login`. |
+| Analytics | Google | Google Analytics 4 | Custom events `report_found_item`, `claim_item`, `login`. Note: ad blockers stop GA for some visitors, so the numbers are a lower bound of real usage. |
 | Monitoring | Azure | Application Insights + Log Analytics | Request logs and errors of the API (Lambda logs go to CloudWatch, 7 days). |
 | IaC | both | Terraform, one stack per cloud, remote state in each cloud | `infra/azure` (state in Azure Blob), `infra/aws` (state in S3 with native locking). |
 | CI/CD | GitHub | GitHub Actions + OIDC | Plan on pull requests, deploy on merge; both clouds trust GitHub's OIDC token, no secrets stored. |
@@ -192,7 +192,21 @@ Everything uses free tiers, free offers or credits, and scales to zero when idle
 
 Budget alerts of USD 5 exist on both accounts. The environment is removed with `terraform destroy` after the recording.
 
-**Actual cost:** _screenshots added after the recording_ (`docs/cost-azure.png`, `docs/cost-aws.png`)
+### Actual cost (13 December 2026, whole project so far)
+
+| Cloud | Actual cost | Notes |
+|---|---|---|
+| Azure | **< $0.01** | Key Vault, Storage, Functions each below one cent. (The "forecast" in the screenshot is Azure's extrapolation to month end; the environment is destroyed after the recording.) |
+| AWS | **$0.04** | Free plan, covered by Free Tier credits; budget status OK. |
+| **Total** | **≈ $0.05** | Far below the USD 30 limit. |
+
+**Azure — Cost Management, Cost analysis (subscription):**
+
+![Azure actual cost](docs/cost-azure.png)
+
+**AWS — Billing and Cost Management home:**
+
+![AWS actual cost](docs/cost-aws.png)
 
 ## Tear down
 
